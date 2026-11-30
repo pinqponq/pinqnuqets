@@ -13,8 +13,8 @@
     <!-- Identity (PIN-389) -->
     <!-- 8.19.2: floor raised by Microsoft.AspNetCore.Authentication.JwtBearer 9/10, referenced by
          Pinqponq.Identity. Transitive pinning means every consumer resolves to this version. -->
-    <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.19.2" />
-    <PackageVersion Include="Microsoft.IdentityModel.Tokens" Version="8.19.2" />
+    <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.Tokens" Version="8.23.0" />
 
     <!-- Resiliency (Wave 1: Cache, Sms, Database, Messaging) -->
     <PackageVersion Include="Polly.Core" Version="8.4.2" />
