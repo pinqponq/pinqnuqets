@@ -173,6 +173,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Pinqponq.Auth.Sso.Abstractions` 1.0.2, `Pinqponq.Auth.Sso.Google` 1.0.3, `Pinqponq.Auth.Sso.Firebase` 1.0.1: the
+  published `Abstractions` 1.0.1 package contains a `Pinqponq.Auth.Sso.Abstractions.dll` with assembly version
+  1.0.0.0, while `Google` 1.0.2 and `Firebase` 1.0.0 were built against 1.0.1.0. .NET cannot load an assembly that is
+  older than the version a caller asks for, so a service that used these packages stopped on startup with
+  "Could not load ... 1.0.1.0". A NuGet version cannot be published twice, so the three packages get new versions.
+  `Google` and `Firebase` now depend on `Abstractions` 1.0.2 or newer, so NuGet no longer resolves the faulty 1.0.1.
 - `Pinqponq.ErrorHandling` 1.3.0: on .NET 8, `UsePinqponqErrorHandling()` built the middleware without the registered
   `IExceptionResolver`s and the error localization options, so no resolver ran and no message was localized. The
   middleware now always gets both.
