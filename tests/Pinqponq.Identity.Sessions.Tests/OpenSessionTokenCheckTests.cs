@@ -137,6 +137,49 @@ public sealed class OpenSessionTokenCheckTests
     }
 
     [Fact]
+    public async Task HandlersSetInALaterPostConfigure_Run()
+    {
+        var calledEvents = new List<string>();
+        using var host = await StartHost(configureServices: services => services.PostConfigure<JwtBearerOptions>(
+            JwtBearerDefaults.AuthenticationScheme,
+            bearerOptions =>
+            {
+                bearerOptions.Events.OnMessageReceived = _ => Record("message");
+                bearerOptions.Events.OnTokenValidated = context =>
+                {
+                    context.Fail("refused by the application");
+                    return Record("validated");
+                };
+                bearerOptions.Events.OnAuthenticationFailed = _ => Record("failed");
+                bearerOptions.Events.OnChallenge = _ => Record("challenge");
+            }));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await Call(host, CreateAccessToken(host)));
+        await Call(host, "not-a-token");
+
+        Assert.Equal(["message", "validated", "challenge", "message", "failed", "challenge"], calledEvents);
+
+        Task Record(string calledEvent)
+        {
+            calledEvents.Add(calledEvent);
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task SchemeOfAnotherHandler_StopsTheStart()
+    {
+        const string PolicyScheme = "Policy";
+
+        await Assert.ThrowsAsync<OptionsValidationException>(() => StartHost(configureServices: services =>
+        {
+            services.AddAuthentication().AddPolicyScheme(
+                PolicyScheme, null, policyOptions => policyOptions.ForwardDefault = JwtBearerDefaults.AuthenticationScheme);
+            services.AddPinqponqUserSessions(authenticationScheme: PolicyScheme);
+        }));
+    }
+
+    [Fact]
     public async Task RegisteringTwice_LooksUpTheSessionOnce()
     {
         using var host = await StartHost(configureServices: services => services.AddPinqponqUserSessions());

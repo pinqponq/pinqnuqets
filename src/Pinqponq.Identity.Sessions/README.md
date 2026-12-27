@@ -86,8 +86,9 @@ var isEnded = await userSessionService.End(userId, sessionId); // false: this us
 - A session has no expiry. It stays open until it is ended, however long it is unused.
 - The session token is not replaced when it is used, so a lost response does not sign the client out. For the same
   reason a stolen session token is not detected; it works until the session is ended.
-- `JwtBearerOptions.Events` set by the application still run, but they cannot accept the token of an ended session.
-- The host does not start when the JWT bearer scheme does not exist, uses `JwtBearerOptions.EventsType`, or gets new
+- `JwtBearerOptions.Events` set by the application still run. `OnTokenValidated` cannot accept the token of an ended session.
+  An `OnMessageReceived` that signs the caller in itself skips the token validation, and with it this check.
+- The host does not start when the scheme is not a registered JWT bearer scheme, uses `JwtBearerOptions.EventsType`, or gets new
   events in a later `PostConfigure`. In these cases ended sessions would be accepted.
 
 ## Main types

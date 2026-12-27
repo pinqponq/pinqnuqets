@@ -183,11 +183,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `Pinqponq.Identity` 1.0.3, `Pinqponq.Auth.Sso.Firebase` 1.0.2, `Pinqponq.Database.Mssql` 1.0.4: they pulled
-  `Microsoft.Bcl.Cryptography` 10.0.2 (GHSA-jhxf-6qff-p2jg, high), and `Pinqponq.Identity` on `net10.0` also
-  `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.10. They now require 10.0.16 of both. The other `net10.0`
-  Microsoft packages move from 10.0.10 to 10.0.16 (GHSA-47j5-f64q-w7xc, GHSA-fq9x-gv3c-8fxr); restore failed with
-  `NU1902`/`NU1903` on every branch. No code changes.
+- `Pinqponq.Identity` 1.0.3, `Pinqponq.Auth.Sso.Firebase` 1.0.2, `Pinqponq.Database.Mssql` 1.0.4: all three pulled
+  `Microsoft.Bcl.Cryptography` 10.0.2 (GHSA-jhxf-6qff-p2jg, high). `Pinqponq.Identity` on `net10.0` also required
+  `Microsoft.Extensions.Identity.Core` 10.0.10 (GHSA-fq9x-gv3c-8fxr, high; GHSA-47j5-f64q-w7xc, medium). They now
+  require 10.0.16, the first fixed version. The other `net10.0` Microsoft packages move to 10.0.16 as well to stay on
+  one version; none of these advisories names them, so the packages that use only them keep their versions. No code
+  changes.
 - `Pinqponq.Auth.Sso.Abstractions` 1.0.2, `Pinqponq.Auth.Sso.Google` 1.0.3, `Pinqponq.Auth.Sso.Firebase` 1.0.1: the
   published `Abstractions` 1.0.1 package contains a `Pinqponq.Auth.Sso.Abstractions.dll` with assembly version
   1.0.0.0, while `Google` 1.0.2 and `Firebase` 1.0.0 were built against 1.0.1.0. .NET cannot load an assembly that is

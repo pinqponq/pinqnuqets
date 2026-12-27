@@ -5,8 +5,8 @@ using Microsoft.Extensions.Options;
 namespace Pinqponq.Identity.Sessions;
 
 /// <summary>
-/// Refuses bearer settings that would accept the access token of an ended session: a scheme that does not exist, or
-/// events that were replaced after the check was added.
+/// Refuses bearer settings that would accept the access token of an ended session: a scheme that is not a
+/// registered JWT bearer scheme, or events that were replaced after the check was added.
 /// </summary>
 internal sealed class OpenSessionTokenCheckValidator(
     string authenticationScheme,
@@ -19,11 +19,13 @@ internal sealed class OpenSessionTokenCheckValidator(
             return ValidateOptionsResult.Skip;
         }
 
-        if (!authenticationOptions.Value.SchemeMap.ContainsKey(authenticationScheme))
+        var isJwtBearerScheme = authenticationOptions.Value.SchemeMap.TryGetValue(authenticationScheme, out var scheme)
+            && typeof(JwtBearerHandler).IsAssignableFrom(scheme.HandlerType);
+        if (!isJwtBearerScheme)
         {
             return ValidateOptionsResult.Fail(
-                $"User sessions are registered for the authentication scheme '{authenticationScheme}', which does not "
-                + "exist. Register that JWT bearer scheme or pass the name of the scheme that validates the access tokens.");
+                $"User sessions are registered for the authentication scheme '{authenticationScheme}', which is "
+                + "not a registered JWT bearer scheme. Register it or pass the name of the scheme that validates the access tokens.");
         }
 
         return options.Events is OpenSessionTokenCheck && options.EventsType is null

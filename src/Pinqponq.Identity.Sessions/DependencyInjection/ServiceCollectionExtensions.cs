@@ -13,7 +13,7 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers <see cref="IUserSessionService"/> and makes the JWT bearer scheme reject an access token whose
     /// session was ended. The application registers its own <see cref="IUserSessionStore"/>. Call it in every service
-    /// that accepts the access tokens. The host does not start when that scheme does not exist or skips the check.
+    /// that accepts the access tokens. The host does not start when that is not a JWT bearer scheme or skips the check.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configure">Optionally configures <see cref="UserSessionOptions"/>.</param>
