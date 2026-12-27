@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Pinqponq.Identity.Sessions` 1.0.0: sign in on a new device with the approval of a signed-in device, and user
+  sessions that can be listed and ended. `AddPinqponqDevicePairing(configure)` registers `IDevicePairingService`: the
+  new device gets a code to show and a separate claim token to keep, a signed-in device approves or rejects the code,
+  and only the first claim after an approval succeeds. `CodeLifetime` (default 2 minutes) and `ClaimWindow` (default
+  1 minute) set the times. `AddPinqponqUserSessions(configure, authenticationScheme)` registers `IUserSessionService`
+  (`Start`, `Authenticate`, `Use`, `List`, `End`, `EndByToken`, `EndAll`) and makes the JWT bearer scheme reject an
+  access token whose `sid` claim names an ended session. Tokens without that claim are not looked up. Sessions do not
+  expire and their token is not replaced on use. `LastUsedUpdateInterval` (default 1 minute) limits the writes. The
+  application implements `IDevicePairingStore` and `IUserSessionStore`; only hashes of the secrets reach them.
+  Targets `net8.0`, `net9.0` and `net10.0`.
 - `Pinqponq.ErrorHandling` 1.3.0: `AddPinqponqResponseCodeExceptions(configure)` answers exceptions whose message is
   the response code. `AddResponseCodes(Type)` (its `public const string` fields) and `AddResponseCodes(IEnumerable<string>)`
   register the codes. `UnauthorizedAccessException` is answered 401, `KeyNotFoundException` 404, `ArgumentException`,
