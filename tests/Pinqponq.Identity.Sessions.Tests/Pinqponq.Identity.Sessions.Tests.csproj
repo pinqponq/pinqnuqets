@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(PinqponqTargetFrameworks)</TargetFrameworks>
+    <IsTestProject>true</IsTestProject>
+    <PinqponqUsesAspNetCore>true</PinqponqUsesAspNetCore>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../src/Pinqponq.Identity.Sessions/Pinqponq.Identity.Sessions.csproj" />
+    <ProjectReference Include="../../src/Pinqponq.Identity/Pinqponq.Identity.csproj" />
+  </ItemGroup>
+
+</Project>

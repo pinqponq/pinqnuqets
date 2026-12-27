@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Pinqponq.Identity.Sessions` 1.0.0: sign in on a new device with the approval of a signed-in device, and user
+  sessions that can be listed and ended. `AddPinqponqDevicePairing(configure)` registers `IDevicePairingService`: the
+  new device gets a code to show and a separate claim token to keep, a signed-in device approves or rejects the code,
+  and only the first claim after an approval succeeds. `CodeLifetime` (default 2 minutes) and `ClaimWindow` (default
+  1 minute) set the times. `AddPinqponqUserSessions(configure, authenticationScheme)` registers `IUserSessionService`
+  (`Start`, `Authenticate`, `Use`, `List`, `End`, `EndByToken`, `EndAll`) and makes the JWT bearer scheme reject an
+  access token whose `sid` claim names an ended session, also when the application sets its own bearer events. Tokens without that claim are not looked up. Sessions do not
+  expire and their token is not replaced on use. `LastUsedUpdateInterval` (default 1 minute) limits the writes. The
+  application implements `IDevicePairingStore` and `IUserSessionStore`; only hashes of the secrets reach them.
+  Targets `net8.0`, `net9.0` and `net10.0`.
 - `Pinqponq.ErrorHandling` 1.3.0: `AddPinqponqResponseCodeExceptions(configure)` answers exceptions whose message is
   the response code. `AddResponseCodes(Type)` (its `public const string` fields) and `AddResponseCodes(IEnumerable<string>)`
   register the codes. `UnauthorizedAccessException` is answered 401, `KeyNotFoundException` 404, `ArgumentException`,
@@ -173,6 +183,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Pinqponq.Identity` 1.0.3, `Pinqponq.Auth.Sso.Firebase` 1.0.2, `Pinqponq.Database.Mssql` 1.0.4: all three pulled
+  `Microsoft.Bcl.Cryptography` 10.0.2 (GHSA-jhxf-6qff-p2jg, high). `Pinqponq.Identity` on `net10.0` also required
+  `Microsoft.Extensions.Identity.Core` 10.0.10 (GHSA-fq9x-gv3c-8fxr, high; GHSA-47j5-f64q-w7xc, medium). They now
+  require 10.0.16, the first fixed version. The other `net10.0` Microsoft packages move to 10.0.16 as well to stay on
+  one version; none of these advisories names them, so the packages that use only them keep their versions. No code
+  changes.
 - `Pinqponq.Auth.Sso.Abstractions` 1.0.2, `Pinqponq.Auth.Sso.Google` 1.0.3, `Pinqponq.Auth.Sso.Firebase` 1.0.1: the
   published `Abstractions` 1.0.1 package contains a `Pinqponq.Auth.Sso.Abstractions.dll` with assembly version
   1.0.0.0, while `Google` 1.0.2 and `Firebase` 1.0.0 were built against 1.0.1.0. .NET cannot load an assembly that is
