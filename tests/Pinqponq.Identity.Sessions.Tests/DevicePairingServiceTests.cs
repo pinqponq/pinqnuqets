@@ -61,7 +61,7 @@ public sealed class DevicePairingServiceTests
         var secondClaim = await _service.Claim(started.ClaimToken);
 
         Assert.Equal(DevicePairingOutcome.Approved, firstClaim.Outcome);
-        Assert.Equal(Subject, firstClaim.ApprovedPairing?.Subject);
+        Assert.Equal(Subject, firstClaim.Approval?.Subject);
         Assert.Equal(new DevicePairingClaim(DevicePairingOutcome.Unavailable), secondClaim);
     }
 
@@ -155,5 +155,19 @@ public sealed class DevicePairingServiceTests
         Assert.Null(await _service.FindPending("unknown"));
         Assert.False(await _service.Approve("unknown", Subject));
         Assert.Equal(DevicePairingOutcome.Unavailable, (await _service.Claim("unknown")).Outcome);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task EmptySecret_IsAnsweredLikeAnUnknownOne(string? secret)
+    {
+        var pairings = new DevicePairingService(
+            new InMemoryDevicePairingStore(), Options.Create(new DevicePairingOptions()), TimeProvider.System);
+
+        Assert.Null(await pairings.FindPending(secret!));
+        Assert.False(await pairings.Approve(secret!, Subject));
+        Assert.False(await pairings.Reject(secret!, Subject));
+        Assert.Equal(DevicePairingOutcome.Unavailable, (await pairings.Claim(secret!)).Outcome);
     }
 }

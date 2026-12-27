@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and only the first claim after an approval succeeds. `CodeLifetime` (default 2 minutes) and `ClaimWindow` (default
   1 minute) set the times. `AddPinqponqUserSessions(configure, authenticationScheme)` registers `IUserSessionService`
   (`Start`, `Authenticate`, `Use`, `List`, `End`, `EndByToken`, `EndAll`) and makes the JWT bearer scheme reject an
-  access token whose `sid` claim names an ended session. Tokens without that claim are not looked up. Sessions do not
+  access token whose `sid` claim names an ended session, also when the application sets its own bearer events. Tokens without that claim are not looked up. Sessions do not
   expire and their token is not replaced on use. `LastUsedUpdateInterval` (default 1 minute) limits the writes. The
   application implements `IDevicePairingStore` and `IUserSessionStore`; only hashes of the secrets reach them.
   Targets `net8.0`, `net9.0` and `net10.0`.
@@ -183,6 +183,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Pinqponq.Identity` 1.0.3, `Pinqponq.Auth.Sso.Firebase` 1.0.2, `Pinqponq.Database.Mssql` 1.0.4: they pulled
+  `Microsoft.Bcl.Cryptography` 10.0.2 (GHSA-jhxf-6qff-p2jg, high), and `Pinqponq.Identity` on `net10.0` also
+  `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.10. They now require 10.0.16 of both. The other `net10.0`
+  Microsoft packages move from 10.0.10 to 10.0.16 (GHSA-47j5-f64q-w7xc, GHSA-fq9x-gv3c-8fxr); restore failed with
+  `NU1902`/`NU1903` on every branch. No code changes.
 - `Pinqponq.Auth.Sso.Abstractions` 1.0.2, `Pinqponq.Auth.Sso.Google` 1.0.3, `Pinqponq.Auth.Sso.Firebase` 1.0.1: the
   published `Abstractions` 1.0.1 package contains a `Pinqponq.Auth.Sso.Abstractions.dll` with assembly version
   1.0.0.0, while `Google` 1.0.2 and `Firebase` 1.0.0 were built against 1.0.1.0. .NET cannot load an assembly that is

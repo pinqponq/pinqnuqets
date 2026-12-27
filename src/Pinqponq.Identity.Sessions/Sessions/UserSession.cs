@@ -22,6 +22,8 @@ public sealed class UserSession
 
     /// <summary>
     /// When the session was last used (UTC), accurate to <see cref="UserSessionOptions.LastUsedUpdateInterval"/>.
+    /// A session returned by <see cref="IUserSessionService.Authenticate"/> or <see cref="IUserSessionService.Use"/>
+    /// has the time of the use before that call.
     /// </summary>
     public required DateTimeOffset LastUsedAt { get; init; }
 }

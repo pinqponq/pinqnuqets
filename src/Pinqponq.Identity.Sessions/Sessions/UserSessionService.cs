@@ -13,7 +13,6 @@ public sealed class UserSessionService : IUserSessionService
     private readonly UserSessionOptions _sessionOptions;
     private readonly TimeProvider _timeProvider;
 
-    /// <summary>Creates the service from a store, options and a clock.</summary>
     public UserSessionService(
         IUserSessionStore sessionStore,
         IOptions<UserSessionOptions> sessionOptions,

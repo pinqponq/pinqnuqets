@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -12,7 +13,7 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers <see cref="IUserSessionService"/> and makes the JWT bearer scheme reject an access token whose
     /// session was ended. The application registers its own <see cref="IUserSessionStore"/>. Call it in every service
-    /// that accepts the access tokens.
+    /// that accepts the access tokens. The host does not start when that scheme does not exist or skips the check.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configure">Optionally configures <see cref="UserSessionOptions"/>.</param>
@@ -34,6 +35,10 @@ public static class ServiceCollectionExtensions
             serviceProvider.GetRequiredService<TimeProvider>()));
         // PostConfigure runs after the application's own bearer settings, so events set there are kept.
         services.PostConfigure<JwtBearerOptions>(authenticationScheme, OpenSessionTokenCheck.AddTo);
+        services.AddSingleton<IValidateOptions<JwtBearerOptions>>(serviceProvider => new OpenSessionTokenCheckValidator(
+            authenticationScheme,
+            serviceProvider.GetRequiredService<IOptions<AuthenticationOptions>>()));
+        services.AddOptions<JwtBearerOptions>(authenticationScheme).ValidateOnStart();
 
         return services;
     }

@@ -9,7 +9,6 @@ public sealed class DevicePairingService : IDevicePairingService
     private readonly DevicePairingOptions _pairingOptions;
     private readonly TimeProvider _timeProvider;
 
-    /// <summary>Creates the service from a store, options and a clock.</summary>
     public DevicePairingService(
         IDevicePairingStore pairingStore,
         IOptions<DevicePairingOptions> pairingOptions,
@@ -53,7 +52,10 @@ public sealed class DevicePairingService : IDevicePairingService
     /// <inheritdoc />
     public async Task<DevicePairing?> FindPending(string code, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrEmpty(code);
+        if (string.IsNullOrEmpty(code))
+        {
+            return null;
+        }
 
         var pairing = await _pairingStore.FindByCodeHash(SecretValue.Hash(code), cancellationToken).ConfigureAwait(false);
         var isPending = pairing is { Status: DevicePairingStatus.Pending } && !IsExpired(pairing);
@@ -71,7 +73,10 @@ public sealed class DevicePairingService : IDevicePairingService
     /// <inheritdoc />
     public async Task<DevicePairingClaim> Claim(string claimToken, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrEmpty(claimToken);
+        if (string.IsNullOrEmpty(claimToken))
+        {
+            return new DevicePairingClaim(DevicePairingOutcome.Unavailable);
+        }
 
         var pairing = await _pairingStore
             .FindByClaimTokenHash(SecretValue.Hash(claimToken), cancellationToken)
@@ -92,11 +97,13 @@ public sealed class DevicePairingService : IDevicePairingService
 
     private async Task<DevicePairingClaim> ClaimApproval(DevicePairing pairing, CancellationToken cancellationToken)
     {
+        var subject = pairing.Subject ?? throw new InvalidOperationException(
+            $"The {nameof(IDevicePairingStore)} returned an approved request without the user who approved it.");
         var isClaimed = await _pairingStore
             .TryClaim(pairing.Id, _timeProvider.GetUtcNow(), cancellationToken)
             .ConfigureAwait(false);
         return isClaimed
-            ? new DevicePairingClaim(DevicePairingOutcome.Approved, pairing)
+            ? new DevicePairingClaim(DevicePairingOutcome.Approved, new DevicePairingApproval(subject, pairing.Client))
             : new DevicePairingClaim(DevicePairingOutcome.Unavailable);
     }
 
@@ -106,8 +113,11 @@ public sealed class DevicePairingService : IDevicePairingService
         string subject,
         CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrEmpty(code);
         ArgumentException.ThrowIfNullOrEmpty(subject);
+        if (string.IsNullOrEmpty(code))
+        {
+            return Task.FromResult(false);
+        }
 
         var decidedAt = _timeProvider.GetUtcNow();
         var decision = new DevicePairingDecision(

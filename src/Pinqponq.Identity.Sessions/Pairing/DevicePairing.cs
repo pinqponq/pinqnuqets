@@ -20,7 +20,7 @@ public sealed class DevicePairing
     /// <summary>When the request was made (UTC).</summary>
     public required DateTimeOffset CreatedAt { get; init; }
 
-    /// <summary>When the request stops being usable (UTC). An approval moves it.</summary>
+    /// <summary>When the request stops being usable (UTC). A decision sets it to the end of the claim window.</summary>
     public required DateTimeOffset ExpiresAt { get; init; }
 
     /// <summary>Where the request stands.</summary>

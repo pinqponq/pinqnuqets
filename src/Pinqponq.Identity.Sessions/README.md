@@ -54,11 +54,10 @@ The new device asks with its claim token until the answer is no longer `Pending`
 
 ```csharp
 var claim = await devicePairingService.Claim(claimToken);
-if (claim.Outcome == DevicePairingOutcome.Approved)
+if (claim.Approval is { } approval)
 {
-    var request = claim.ApprovedPairing!;
-    var started = await userSessionService.Start(request.Subject!, request.Client);
-    var claims = new[] { new Claim("sub", request.Subject!), SessionClaims.Create(started.Session.Id) };
+    var started = await userSessionService.Start(approval.Subject, approval.Client);
+    var claims = new[] { new Claim("sub", approval.Subject), SessionClaims.Create(started.Session.Id) };
     // Return an access token with these claims, and started.SessionToken.
 }
 ```
@@ -87,8 +86,9 @@ var isEnded = await userSessionService.End(userId, sessionId); // false: this us
 - A session has no expiry. It stays open until it is ended, however long it is unused.
 - The session token is not replaced when it is used, so a lost response does not sign the client out. For the same
   reason a stolen session token is not detected; it works until the session is ended.
-- `JwtBearerOptions.Events` set by the application are kept. `JwtBearerOptions.EventsType` is not supported and stops
-  the first authentication with an error.
+- `JwtBearerOptions.Events` set by the application still run, but they cannot accept the token of an ended session.
+- The host does not start when the JWT bearer scheme does not exist, uses `JwtBearerOptions.EventsType`, or gets new
+  events in a later `PostConfigure`. In these cases ended sessions would be accepted.
 
 ## Main types
 

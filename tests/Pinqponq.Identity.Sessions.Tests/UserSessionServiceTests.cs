@@ -148,4 +148,19 @@ public sealed class UserSessionServiceTests
 
         Assert.Equal(OtherSubject, Assert.Single(_store.Sessions).Subject);
     }
+
+    [Fact]
+    public async Task SessionEndedWhileItIsUsed_StaysEnded()
+    {
+        var store = new InMemoryUserSessionStore();
+        var options = Options.Create(new UserSessionOptions { LastUsedUpdateInterval = TimeSpan.Zero });
+        var sessions = new UserSessionService(store, options, TimeProvider.System);
+        var started = await sessions.Start("ending-user", new SessionClient("Firefox", "Linux"));
+        store.BeforeRecordUse = () => store.Sessions.Clear();
+
+        await sessions.Use(started.Session.Id);
+
+        Assert.Empty(store.Sessions);
+        Assert.Null(await sessions.Use(started.Session.Id));
+    }
 }
