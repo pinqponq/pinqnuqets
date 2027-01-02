@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -196,6 +197,7 @@ public sealed class OpenSessionTokenCheckTests
             configureServices: services => services.AddPinqponqUserSessions(authenticationScheme: "Missing")));
 
         Assert.Contains("Missing", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("not a registered JWT bearer scheme", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -216,10 +218,16 @@ public sealed class OpenSessionTokenCheckTests
     [Fact]
     public async Task EventsReplacedAfterTheRegistration_StopTheStart()
     {
-        await Assert.ThrowsAsync<OptionsValidationException>(() => StartHost(
+        var exception = await Assert.ThrowsAsync<OptionsValidationException>(() => StartHost(
             configureServices: services => services.PostConfigure<JwtBearerOptions>(
                 JwtBearerDefaults.AuthenticationScheme,
                 bearerOptions => bearerOptions.Events = new JwtBearerEvents())));
+
+        Assert.Contains(
+            $"authentication scheme '{JwtBearerDefaults.AuthenticationScheme}' were replaced",
+            exception.Message,
+            StringComparison.Ordinal);
+        Assert.Contains("not with PostConfigure", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -229,6 +237,7 @@ public sealed class OpenSessionTokenCheckTests
             () => StartHost(bearerOptions => bearerOptions.EventsType = typeof(JwtBearerEvents)));
 
         Assert.Contains(nameof(JwtBearerOptions.EventsType), exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Set JwtBearerOptions.Events instead", exception.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -240,6 +249,62 @@ public sealed class OpenSessionTokenCheckTests
 
         Assert.True(SessionClaims.HasSession(sessionPrincipal));
         Assert.False(SessionClaims.HasSession(new ClaimsPrincipal(new ClaimsIdentity())));
+    }
+
+    [Fact]
+    public async Task ForbiddenHandlerSetInALaterPostConfigure_Runs()
+    {
+        var forbiddenCount = 0;
+        using var host = await StartHost(configureServices: services => services.PostConfigure<JwtBearerOptions>(
+            JwtBearerDefaults.AuthenticationScheme,
+            bearerOptions => bearerOptions.Events.OnForbidden = _ =>
+            {
+                forbiddenCount++;
+                return Task.CompletedTask;
+            }));
+
+        Assert.Equal(HttpStatusCode.Forbidden, await Call(host, CreateAccessToken(host), "/forbidden"));
+        Assert.Equal(1, forbiddenCount);
+    }
+
+    [Fact]
+    public void SessionClaim_HoldsTheIdWithoutDashes()
+    {
+        var sessionId = Guid.NewGuid();
+
+        var claim = SessionClaims.Create(sessionId);
+
+        Assert.Equal(SessionClaims.SessionId, claim.Type);
+        Assert.Equal(sessionId.ToString("N"), claim.Value);
+    }
+
+    [Fact]
+    public void HasSession_WithoutAPrincipal_IsRefused() =>
+        Assert.Throws<ArgumentNullException>("principal", () => SessionClaims.HasSession(null!));
+
+    [Fact]
+    public void RegisteredClaimName_IsReadBeforeTheRenamedOne()
+    {
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Sid, "renamed"), new Claim(SessionClaims.SessionId, "registered")]));
+
+        Assert.Equal("registered", SessionClaims.FindSessionId(principal));
+    }
+
+    [Fact]
+    public async Task ValidationWithoutAPrincipal_LooksUpNoSession()
+    {
+        var bearerOptions = new JwtBearerOptions();
+        OpenSessionTokenCheck.AddTo(bearerOptions);
+        var context = new TokenValidatedContext(
+            new DefaultHttpContext(),
+            new AuthenticationScheme(JwtBearerDefaults.AuthenticationScheme, null, typeof(JwtBearerHandler)),
+            bearerOptions);
+
+        await bearerOptions.Events.TokenValidated(context);
+
+        Assert.Null(context.Result);
+        Assert.Equal(0, _store.LookupCount);
     }
 
     private async Task<IHost> StartHost(

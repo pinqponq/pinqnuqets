@@ -170,4 +170,59 @@ public sealed class DevicePairingServiceTests
         Assert.False(await pairings.Reject(secret!, Subject));
         Assert.Equal(DevicePairingOutcome.Unavailable, (await pairings.Claim(secret!)).Outcome);
     }
+
+    [Fact]
+    public void MissingDependencies_AreRefusedByName()
+    {
+        var options = Options.Create(_options);
+
+        Assert.Throws<ArgumentNullException>(
+            "pairingStore", () => new DevicePairingService(null!, options, _timeProvider));
+        Assert.Throws<ArgumentNullException>(
+            "pairingOptions", () => new DevicePairingService(_store, null!, _timeProvider));
+        Assert.Throws<ArgumentNullException>(
+            "timeProvider", () => new DevicePairingService(_store, options, null!));
+    }
+
+    [Fact]
+    public async Task Start_WithoutAClient_StoresNothing()
+    {
+        await Assert.ThrowsAsync<ArgumentNullException>("client", () => _service.Start(null!));
+
+        Assert.Empty(_store.Pairings);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task DecisionWithoutAUser_IsRefused(string? subject)
+    {
+        var started = await _service.Start(Client);
+
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.Approve(started.Code, subject!));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.Reject(started.Code, subject!));
+        Assert.Equal(DevicePairingStatus.Pending, Assert.Single(_store.Pairings).Status);
+    }
+
+    [Fact]
+    public async Task Claim_OfAnApprovalWithoutAUser_ReportsTheStore()
+    {
+        var started = await _service.Start(Client);
+        var pending = Assert.Single(_store.Pairings);
+        _store.Pairings[0] = new DevicePairing
+        {
+            Id = pending.Id,
+            CodeHash = pending.CodeHash,
+            ClaimTokenHash = pending.ClaimTokenHash,
+            Client = pending.Client,
+            CreatedAt = pending.CreatedAt,
+            ExpiresAt = pending.ExpiresAt,
+            Status = DevicePairingStatus.Approved,
+        };
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.Claim(started.ClaimToken));
+
+        Assert.Contains(nameof(IDevicePairingStore), exception.Message, StringComparison.Ordinal);
+    }
 }
