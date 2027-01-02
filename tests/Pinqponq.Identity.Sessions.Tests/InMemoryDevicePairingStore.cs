@@ -9,19 +9,21 @@ internal sealed class InMemoryDevicePairingStore : IDevicePairingStore
     /// <summary>When set, another claim takes the approval between the lookup and the claim.</summary>
     public bool LosesClaimRace { get; set; }
 
+    public Gate Gate { get; } = new();
+
     public Task Add(DevicePairing pairing, CancellationToken cancellationToken = default)
     {
         Pairings.Add(pairing);
-        return Task.CompletedTask;
+        return Gate.Pass(nameof(Add));
     }
 
     public Task<DevicePairing?> FindByCodeHash(string codeHash, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Pairings.SingleOrDefault(pairing => pairing.CodeHash == codeHash));
+        Gate.Pass(nameof(FindByCodeHash), Pairings.SingleOrDefault(pairing => pairing.CodeHash == codeHash));
 
     public Task<DevicePairing?> FindByClaimTokenHash(
         string claimTokenHash,
         CancellationToken cancellationToken = default) =>
-        Task.FromResult(Pairings.SingleOrDefault(pairing => pairing.ClaimTokenHash == claimTokenHash));
+        Gate.Pass(nameof(FindByClaimTokenHash), Pairings.SingleOrDefault(pairing => pairing.ClaimTokenHash == claimTokenHash));
 
     public Task<bool> TryDecide(DevicePairingDecision decision, CancellationToken cancellationToken = default)
     {
@@ -48,7 +50,7 @@ internal sealed class InMemoryDevicePairingStore : IDevicePairingStore
         }
 
         Replace(index, DevicePairingStatus.Claimed, Pairings[index].Subject, Pairings[index].ExpiresAt);
-        return Task.FromResult(true);
+        return Gate.Pass(nameof(TryClaim), true);
     }
 
     private void Replace(int index, DevicePairingStatus status, string? subject, DateTimeOffset expiresAt)

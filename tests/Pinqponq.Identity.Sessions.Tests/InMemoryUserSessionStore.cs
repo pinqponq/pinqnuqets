@@ -10,16 +10,18 @@ internal sealed class InMemoryUserSessionStore : IUserSessionStore
 
     public Action? BeforeRecordUse { get; set; }
 
+    public Gate Gate { get; } = new();
+
     public Task Add(UserSession session, CancellationToken cancellationToken = default)
     {
         Sessions.Add(session);
-        return Task.CompletedTask;
+        return Gate.Pass(nameof(Add));
     }
 
     public Task<UserSession?> Find(Guid sessionId, CancellationToken cancellationToken = default)
     {
         LookupCount++;
-        return Task.FromResult(Sessions.SingleOrDefault(session => session.Id == sessionId));
+        return Gate.Pass(nameof(Find), Sessions.SingleOrDefault(session => session.Id == sessionId));
     }
 
     public Task<IReadOnlyList<UserSession>> List(string subject, CancellationToken cancellationToken = default) =>
@@ -48,11 +50,11 @@ internal sealed class InMemoryUserSessionStore : IUserSessionStore
             CreatedAt = current.CreatedAt,
             LastUsedAt = usedAt,
         };
-        return Task.CompletedTask;
+        return Gate.Pass(nameof(RecordUse));
     }
 
     public Task<bool> Remove(string subject, Guid sessionId, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Sessions.RemoveAll(session => session.Subject == subject && session.Id == sessionId) > 0);
+        Gate.Pass(nameof(Remove), Sessions.RemoveAll(session => session.Subject == subject && session.Id == sessionId) > 0);
 
     public Task RemoveAll(string subject, CancellationToken cancellationToken = default)
     {

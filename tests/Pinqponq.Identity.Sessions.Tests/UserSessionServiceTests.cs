@@ -163,4 +163,37 @@ public sealed class UserSessionServiceTests
         Assert.Empty(store.Sessions);
         Assert.Null(await sessions.Use(started.Session.Id));
     }
+
+    [Fact]
+    public void MissingDependencies_AreRefusedByName()
+    {
+        var options = Options.Create(_options);
+
+        Assert.Throws<ArgumentNullException>(
+            "sessionStore", () => new UserSessionService(null!, options, _timeProvider));
+        Assert.Throws<ArgumentNullException>(
+            "sessionOptions", () => new UserSessionService(_store, null!, _timeProvider));
+        Assert.Throws<ArgumentNullException>(
+            "timeProvider", () => new UserSessionService(_store, options, null!));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task EmptySubject_IsRefused(string? subject)
+    {
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.Start(subject!, Client));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.List(subject!));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.End(subject!, Guid.NewGuid()));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => _service.EndAll(subject!));
+        Assert.Empty(_store.Sessions);
+    }
+
+    [Fact]
+    public async Task Start_WithoutAClient_StoresNothing()
+    {
+        await Assert.ThrowsAsync<ArgumentNullException>("client", () => _service.Start(Subject, null!));
+
+        Assert.Empty(_store.Sessions);
+    }
 }
